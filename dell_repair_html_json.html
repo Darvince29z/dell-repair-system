@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dell Repair Monitoring System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f4f8;min-height:100vh}
+button{cursor:pointer;font-family:Arial,sans-serif}
+input,select,textarea{font-family:Arial,sans-serif}
+.header{background:#0076CE;border-radius:0 0 14px 14px;padding:18px 24px;display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.header-logo{color:#fff;font-weight:700;font-size:20px;letter-spacing:.5px}
+.header-sub{color:#cce4ff;font-size:11px}
+.header-div{width:1px;background:#4da6e8;height:36px}
+.header-title{color:#fff;font-weight:600;font-size:17px}
+.header-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hdr-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:7px;padding:6px 14px;font-size:12px;font-weight:500;cursor:pointer}
+.hdr-btn:hover{background:rgba(255,255,255,.25)}
+.nav{display:flex;gap:10px;padding:0 16px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.nav-btn{border:1.5px solid #0076CE;border-radius:7px;padding:7px 16px;font-weight:500;font-size:14px;background:transparent;color:#0076CE}
+.nav-btn.active{background:#0076CE;color:#fff}
+.gen-btn{background:transparent;color:#28a745;border:1.5px solid #28a745;border-radius:7px;padding:7px 16px;font-weight:500;font-size:14px;margin-left:auto}
+.content{padding:0 16px 40px}
+.kpi-grid{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.kpi-card{background:#fff;border:1px solid #e0e7ef;border-radius:10px;padding:14px 18px;flex:1;min-width:120px}
+.kpi-label{font-size:12px;color:#6c757d;margin-bottom:4px}
+.kpi-value{font-size:26px;font-weight:700}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.chart-card{background:#fff;border:1px solid #e0e7ef;border-radius:10px;padding:18px 20px}
+.chart-card.full{grid-column:1/-1}
+.chart-title{font-weight:600;color:#0076CE;margin-bottom:14px;font-size:14px}
+.search-row{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search-row input,.search-row select{padding:7px 12px;border:1px solid #cdd5df;border-radius:7px;font-size:14px}
+.search-row input{flex:1;min-width:180px}
+.repair-card{background:#fff;border:1px solid #e0e7ef;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.repair-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.repair-name{font-weight:600;font-size:15px;color:#1a1a2e}
+.repair-meta{font-size:12px;color:#888;margin-top:2px}
+.repair-issue{font-size:13px;color:#444;margin-top:5px}
+.repair-note{font-size:12px;color:#777;margin-top:3px;font-style:italic}
+.repair-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{border-radius:12px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap;border-width:1px;border-style:solid}
+.edit-btn{background:#f0f4f8;border:1px solid #cdd5df;border-radius:6px;padding:4px 12px;font-size:13px;color:#0076CE}
+.del-btn{background:#fff0f0;border:1px solid #f5c6cb;border-radius:6px;padding:4px 12px;font-size:13px;color:#721c24}
+.notify-btn{background:#f0fff4;border:1px solid #b7ebc4;border-radius:6px;padding:4px 12px;font-size:13px;color:#155724}
+.confirm-wrap{display:flex;gap:5px;align-items:center}
+.confirm-yes{background:#dc3545;border:none;border-radius:6px;padding:4px 10px;font-size:13px;color:#fff}
+.confirm-no{background:#f0f4f8;border:1px solid #cdd5df;border-radius:6px;padding:4px 10px;font-size:13px;color:#555}
+.form-card{background:#fff;border:1px solid #e0e7ef;border-radius:12px;padding:22px 24px}
+.form-title{font-weight:600;color:#0076CE;font-size:16px;margin-bottom:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group label{font-size:13px;color:#555}
+.form-group input,.form-group select,.form-group textarea{padding:8px 11px;border:1px solid #cdd5df;border-radius:7px;font-size:14px;width:100%}
+.form-full{margin-top:14px}
+.form-btns{display:flex;gap:10px;margin-top:20px}
+.save-btn{background:#0076CE;color:#fff;border:none;border-radius:8px;padding:10px 28px;font-weight:600;font-size:15px}
+.cancel-btn{background:#f0f4f8;color:#555;border:1px solid #cdd5df;border-radius:8px;padding:10px 22px;font-size:15px}
+.empty{text-align:center;color:#999;margin-top:40px;font-size:14px}
+.toast{position:fixed;top:18px;right:18px;background:#0076CE;color:#fff;border-radius:8px;padding:10px 22px;font-weight:500;font-size:14px;z-index:999;display:none}
+.toast.error{background:#dc3545}
+.toast.success{background:#28a745}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:14px;padding:26px 28px;max-width:500px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.modal-title{font-weight:700;color:#0076CE;font-size:17px;margin-bottom:4px}
+.modal-sub{font-size:13px;color:#888;margin-bottom:16px}
+.modal textarea{width:100%;border:1px solid #cdd5df;border-radius:8px;padding:10px 12px;font-size:13px;resize:vertical;line-height:1.6}
+.modal-btns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.copy-btn{background:#0076CE;color:#fff;border:none;border-radius:8px;padding:9px 22px;font-weight:600;font-size:14px}
+.email-btn{background:#fff;color:#0076CE;border:1.5px solid #0076CE;border-radius:8px;padding:9px 22px;font-weight:600;font-size:14px}
+.close-btn{background:#f0f4f8;color:#555;border:1px solid #cdd5df;border-radius:8px;padding:9px 18px;font-size:14px;margin-left:auto}
+.json-box{background:#1e1e2e;color:#cdd6f4;border-radius:10px;padding:16px;font-family:monospace;font-size:12px;overflow:auto;max-height:340px;white-space:pre;margin-top:10px}
+@media(max-width:600px){.charts-grid{grid-template-columns:1fr}.chart-card.full{grid-column:auto}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><div class="header-logo">DELL</div><div class="header-sub">Technologies</div></div>
+  <div class="header-div"></div>
+  <div class="header-title">Repair Monitoring System</div>
+
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="setView('dashboard')">📊 Dashboard</button>
+  <button class="nav-btn" onclick="setView('list')">🗂 All Repairs</button>
+  <button class="nav-btn" onclick="setView('form')">➕ Reported to Dell</button>
+  <button class="gen-btn" onclick="generateReport()">📄 Generate Report</button>
+</div>
+
+<div class="content">
+  <div id="view-dashboard"></div>
+  <div id="view-list" style="display:none"></div>
+  <div id="view-form" style="display:none"></div>
+</div>
+
+<!-- Send Update Modal -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">📩 Send Update to Customer</div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <textarea id="modal-msg" rows="9"></textarea>
+    <div class="modal-btns">
+      <button class="copy-btn" onclick="copyMsg()">📋 Copy Message</button>
+      <button class="email-btn" onclick="sendEmail()">✉️ Open Email</button>
+      <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="report-modal" style="display:none;align-items:flex-start;padding-top:20px" onclick="if(event.target===this)closeReport()">
+  <div class="modal" style="max-width:860px;width:95%;max-height:85vh;overflow-y:auto">
+    <div id="report-body"></div>
+    <div style="margin-top:14px;text-align:right">
+      <button class="close-btn" onclick="closeReport()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- JSON Viewer Modal -->
+<div class="modal-overlay" id="json-modal" style="display:none;align-items:flex-start;padding-top:20px" onclick="if(event.target===this)closeJSONModal()">
+  <div class="modal" style="max-width:720px;width:95%;max-height:88vh;overflow-y:auto">
+    <div class="modal-title">📋 JSON Database Viewer</div>
+    <div class="modal-sub">Live view of all repair records stored as JSON</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+      <button onclick="copyJSON()" style="background:#0076CE;color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer">📋 Copy JSON</button>
+      <button onclick="exportJSON()" style="background:#28a745;color:#fff;border:none;border-radius:7px;padding:7px 16px;font-size:13px;cursor:pointer">⬇️ Download JSON</button>
+      <button class="close-btn" onclick="closeJSONModal()" style="margin-left:0">Close</button>
+    </div>
+    <div class="json-box" id="json-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   CONSTANTS
+   ============================================================ */
+const STATUSES = ["Pending","In Progress","Waiting Parts","Completed","Cancelled"];
+const STATUS_STYLES = {
+  "Pending":       {bg:"#FFF3CD",color:"#856404",border:"#FFDA6A"},
+  "In Progress":   {bg:"#CCE5FF",color:"#004085",border:"#B8DAFF"},
+  "Waiting Parts": {bg:"#FFE5D0",color:"#7A3B0A",border:"#FFCC99"},
+  "Completed":     {bg:"#D4EDDA",color:"#155724",border:"#C3E6CB"},
+  "Cancelled":     {bg:"#F8D7DA",color:"#721C24",border:"#F5C6CB"},
+};
+const STATUS_COLORS_CHART = ["#856404","#004085","#E07A2F","#155724","#721C24"];
+const DEVICE_COLORS = ["#0076CE","#005A9E","#1A96E8","#00A3E0","#004C97","#33AAEE","#0058B0","#66C2F5","#003F7F","#80C8F0"];
+const STORAGE_KEY = "dell-repairs";
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let repairs = [];
+try { repairs = JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]"); } catch(e){ repairs=[]; }
+repairs = repairs.filter(r=>r&&typeof r==="object");
+
+let currentView="dashboard", editId=null, confirmDeleteId=null;
+let filterStatus="All", searchQ="", activeRepair=null, chartInstances={};
+let _form = {ticketNumber:"",customerName:"",phone:"",email:"",model:"",serial:"",issue:"",technician:"",status:"Pending",dateReceived:new Date().toISOString().split("T")[0],notes:""};
+
+/* ============================================================
+   JSON DATABASE FUNCTIONS
+   ============================================================ */
+// Save repairs array → localStorage as JSON
+function saveDB() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(repairs, null, 2));
+}
+
+// Build the JSON structure
+function buildJSON() {
+  return JSON.stringify({
+    database:   "DellRepairMonitoringSystem",
+    version:    "1.0",
+    exportedAt: new Date().toISOString(),
+    totalRecords: repairs.length,
+    repairs: repairs
+  }, null, 2);
+}
+
+// Export JSON as downloadable file
+function exportJSON() {
+  const blob = new Blob([buildJSON()], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `dell_repairs_${new Date().toISOString().split("T")[0]}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showToast("JSON exported!","success");
+}
+
+// Import JSON from file
+function importJSON(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      // Support both {repairs:[...]} format and plain array
+      const data = Array.isArray(parsed) ? parsed : (parsed.repairs || []);
+      if (!Array.isArray(data)) throw new Error("Invalid format");
+      repairs = data.filter(r=>r&&typeof r==="object");
+      saveDB();
+      render();
+      showToast(`Imported ${repairs.length} records!`,"success");
+    } catch(err) {
+      showToast("Invalid JSON file. Import failed.","error");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value=""; // reset input
+}
+
+// View JSON in modal
+function viewJSON() {
+  document.getElementById("json-content").textContent = buildJSON();
+  document.getElementById("json-modal").style.display = "flex";
+}
+
+function closeJSONModal() { document.getElementById("json-modal").style.display="none"; }
+
+function copyJSON() {
+  navigator.clipboard.writeText(buildJSON())
+    .then(()=>showToast("JSON copied to clipboard!","success"))
+    .catch(()=>showToast("Copy failed. Please copy manually.","error"));
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function showToast(msg, type="") {
+  const t=document.getElementById("toast");
+  t.textContent=msg;
+  t.className="toast"+(type==="error"?" error":type==="success"?" success":"");
+  t.style.display="block";
+  setTimeout(()=>t.style.display="none",2800);
+}
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function val(id){ const el=document.getElementById(id); return el?el.value.trim():""; }
+function parseDate(s){ if(!s)return null; const d=new Date(s+"T00:00:00"); return isNaN(d)?null:d; }
+function counts(){ return STATUSES.reduce((a,s)=>{a[s]=repairs.filter(r=>r.status===s).length;return a},{}); }
+function destroyChart(id){ if(chartInstances[id]){chartInstances[id].destroy();delete chartInstances[id];} }
+
+/* ============================================================
+   ROUTING
+   ============================================================ */
+function setView(v) {
+  currentView=v;
+  if(v==="form"&&editId===null) clearForm();
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".nav-btn")[["dashboard","list","form"].indexOf(v)].classList.add("active");
+  ["dashboard","list","form"].forEach(n=>document.getElementById("view-"+n).style.display=n===v?"block":"none");
+  render();
+}
+
+function render() {
+  if(currentView==="dashboard") renderDashboard();
+  if(currentView==="list")      renderList();
+  if(currentView==="form")      renderForm();
+}
+
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+function renderDashboard() {
+  const c=counts(), total=repairs.length;
+
+  const months=[],mc=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
+    months.push(d.toLocaleString("default",{month:"short",year:"2-digit"}));
+    mc.push(repairs.filter(r=>{const rd=parseDate(r.dateReceived);return rd&&rd.getFullYear()===d.getFullYear()&&rd.getMonth()===d.getMonth();}).length);
+  }
+
+  const dm={};
+  repairs.forEach(r=>{const k=(r.model&&r.model.trim())?r.model.trim():"Unknown";dm[k]=(dm[k]||0)+1;});
+  let de=Object.entries(dm).sort((a,b)=>b[1]-a[1]);
+  const dummy=de.length===0;
+  if(dummy) de=[["Dell XPS 15",42],["Dell Inspiron 15",35],["Dell Latitude 5420",28],["Dell Vostro 3500",21],["Dell Alienware m15",18],["Dell G15 Gaming",14],["Dell XPS 13",10],["Dell Precision 5550",6]];
+  const dl=de.map(e=>e[0]),dv=de.map(e=>e[1]);
+
+  const mRows=[];
+  for(let i=11;i>=0;i--){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
+    const y=d.getFullYear(),m=d.getMonth();
+    const label=d.toLocaleString("default",{month:"long",year:"numeric"});
+    const mr=repairs.filter(r=>{const rd=parseDate(r.dateReceived);return rd&&rd.getFullYear()===y&&rd.getMonth()===m;});
+    if(mr.length===0&&i>0) continue;
+    const bg=mRows.length%2===0?"#f8fafc":"#fff";
+    mRows.push(`<tr style="background:${bg}"><td style="padding:7px 12px;font-weight:500;color:#333">${label}</td>${STATUSES.map(s=>{const cnt=mr.filter(r=>r.status===s).length;const ss=STATUS_STYLES[s];return`<td style="padding:7px 12px;text-align:center">${cnt>0?`<span style="background:${ss.bg};color:${ss.color};border:1px solid ${ss.border};border-radius:10px;padding:1px 10px;font-size:12px">${cnt}</span>`:`<span style="color:#ccc">—</span>`}</td>`;}).join("")}<td style="padding:7px 12px;text-align:center;font-weight:700;color:#0076CE">${mr.length}</td></tr>`);
+  }
+
+  const mOpts=[];
+  for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);const v=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;mOpts.push(`<option value="${v}">${d.toLocaleString("default",{month:"long",year:"numeric"})}</option>`);}
+
+  document.getElementById("view-dashboard").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div style="font-size:13px;color:#888">💾 Data stored as JSON · ${repairs.length} record(s)</div>
+      <button onclick="render()" style="background:#f0f4f8;border:1px solid #cdd5df;border-radius:7px;padding:6px 14px;font-size:13px;color:#0076CE;cursor:pointer">🔄 Refresh</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Repairs</div><div class="kpi-value" style="color:#0076CE">${total}</div></div>
+      <div class="kpi-card"><div class="kpi-label">In Progress</div><div class="kpi-value" style="color:#004085">${c["In Progress"]}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-value" style="color:#856404">${c["Pending"]}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Completed</div><div class="kpi-value" style="color:#155724">${c["Completed"]}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Waiting Parts</div><div class="kpi-value" style="color:#7A3B0A">${c["Waiting Parts"]}</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card full"><div class="chart-title">📈 Repairs Received (Last 6 Months)</div><canvas id="chart-line" height="80"></canvas></div>
+      <div class="chart-card"><div class="chart-title">🍩 Repairs by Status</div><canvas id="chart-donut" height="200"></canvas></div>
+      <div class="chart-card"><div class="chart-title">🖥️ Repairs by Device Model${dummy?' <span style="font-size:11px;color:#aaa">(sample)</span>':''}</div><canvas id="chart-device" height="200"></canvas></div>
+      <div class="chart-card full">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+          <div class="chart-title" style="margin-bottom:0">📅 Monthly Breakdown</div>
+          <select id="month-filter" onchange="filterMonthTable()" style="padding:6px 12px;border:1px solid #cdd5df;border-radius:7px;font-size:13px;color:#333">
+            <option value="all">All Months</option>${mOpts.join("")}
+          </select>
+        </div>
+        <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead><tr style="background:#0076CE;color:#fff">
+            <th style="padding:8px 12px;text-align:left">Month</th>
+            ${STATUSES.map(s=>`<th style="padding:8px 12px;text-align:center">${s}</th>`).join("")}
+            <th style="padding:8px 12px;text-align:center">Total</th>
+          </tr></thead>
+          <tbody id="month-tbody">${mRows.length?mRows.join(""):`<tr><td colspan="${STATUSES.length+2}" style="text-align:center;padding:16px;color:#999">No data yet.</td></tr>`}</tbody>
+        </table></div>
+      </div>
+    </div>
+    ${total===0?'<div class="empty">No repairs yet. Click <b>Reported to Dell</b> to add one.</div>':''}`;
+
+  window._mRows=mRows;
+  window._mDates=(()=>{const d2=[];for(let i=11;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);d2.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`);}return d2;})();
+
+  destroyChart("line");
+  chartInstances["line"]=new Chart(document.getElementById("chart-line"),{type:"line",data:{labels:months,datasets:[{label:"Repairs",data:mc,borderColor:"#0076CE",backgroundColor:"rgba(0,118,206,0.1)",borderWidth:2.5,pointBackgroundColor:"#0076CE",pointRadius:4,tension:.3,fill:true}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:"#f0f0f0"}},x:{grid:{display:false}}},responsive:true}});
+  destroyChart("donut");
+  chartInstances["donut"]=new Chart(document.getElementById("chart-donut"),{type:"doughnut",data:{labels:STATUSES,datasets:[{data:STATUSES.map(s=>c[s]),backgroundColor:STATUS_COLORS_CHART,borderWidth:2,borderColor:"#fff"}]},options:{plugins:{legend:{position:"bottom",labels:{font:{size:11},padding:10}}},cutout:"60%",responsive:true}});
+  destroyChart("device");
+  chartInstances["device"]=new Chart(document.getElementById("chart-device"),{type:"bar",data:{labels:dl,datasets:[{label:"Repairs",data:dv,backgroundColor:DEVICE_COLORS.slice(0,dl.length),borderRadius:8,borderSkipped:false}]},options:{indexAxis:"y",plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`  ${ctx.parsed.x} repair${ctx.parsed.x!==1?"s":""}`}}},scales:{x:{beginAtZero:true,ticks:{stepSize:1},grid:{color:"#f0f0f0"}},y:{grid:{display:false},ticks:{font:{size:12}}}},responsive:true}});
+}
+
+function filterMonthTable(){
+  const sel=document.getElementById("month-filter"),selected=sel?sel.value:"all";
+  const tbody=document.getElementById("month-tbody");if(!tbody)return;
+  const rows=window._mRows||[],dates=window._mDates||[];
+  const valid=rows.filter((_,i)=>selected==="all"||dates[dates.length-rows.length+i]===selected);
+  tbody.innerHTML=valid.length?valid.join(""):`<tr><td colspan="${STATUSES.length+2}" style="text-align:center;padding:16px;color:#999">No data for selected month.</td></tr>`;
+}
+
+/* ============================================================
+   LIST
+   ============================================================ */
+function renderList() {
+  const filtered=repairs.filter(r=>{
+    const ms=filterStatus==="All"||r.status===filterStatus;
+    const q=searchQ.toLowerCase();
+    const mq=!q||(r.customerName||"").toLowerCase().includes(q)||(r.serial||"").toLowerCase().includes(q)||(r.model||"").toLowerCase().includes(q)||(r.ticketNumber||"").toLowerCase().includes(q);
+    return ms&&mq;
+  });
+  document.getElementById("view-list").innerHTML=`
+    <div class="search-row">
+      <input id="search-inp" placeholder="Search user, ticket, serial, model..." value="${searchQ}" oninput="searchQ=this.value;renderList()"/>
+      <select onchange="filterStatus=this.value;renderList()">
+        <option ${filterStatus==="All"?"selected":""}>All</option>
+        ${STATUSES.map(s=>`<option ${filterStatus===s?"selected":""}>${s}</option>`).join("")}
+      </select>
+    </div>
+    ${filtered.length===0?'<div class="empty">No records found.</div>':filtered.map(r=>{
+      const ss=STATUS_STYLES[r.status]||STATUS_STYLES["Pending"];
+      const ic=confirmDeleteId===r.id;
+      return`<div class="repair-card"><div class="repair-top"><div>
+        <div class="repair-name">${esc(r.customerName)} <span style="font-weight:400;color:#6c757d;font-size:13px">· ${esc(r.model)}</span></div>
+        <div class="repair-meta">Ticket: ${esc(r.ticketNumber||"—")} &nbsp;|&nbsp; Serial: ${esc(r.serial||"—")} &nbsp;|&nbsp; Received: ${esc(r.dateReceived)} &nbsp;|&nbsp; Assigned IT: ${esc(r.technician||"—")}</div>
+        <div class="repair-issue">${esc(r.issue)}</div>
+        ${r.notes?`<div class="repair-note">Note: ${esc(r.notes)}</div>`:""}
+      </div><div class="repair-actions">
+        <span class="badge" style="background:${ss.bg};color:${ss.color};border-color:${ss.border}">${r.status}</span>
+        <button class="notify-btn" onclick="openModal(${r.id})">📩 Send Update</button>
+        <button class="edit-btn" onclick="startEdit(${r.id})">Edit</button>
+        ${ic
+          ?`<span class="confirm-wrap"><span style="font-size:12px;color:#721c24">Sure?</span><button class="confirm-yes" onclick="doDelete(${r.id})">Yes</button><button class="confirm-no" onclick="confirmDeleteId=null;renderList()">No</button></span>`
+          :`<button class="del-btn" onclick="confirmDeleteId=${r.id};renderList()">Delete</button>`}
+      </div></div></div>`;
+    }).join("")}`;
+}
+
+/* ============================================================
+   FORM
+   ============================================================ */
+function renderForm() {
+  const f=_form;
+  document.getElementById("view-form").innerHTML=`
+    <div class="form-card">
+      <div class="form-title">${editId!==null?"Edit Repair Record":"New Repair Entry"}</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Ticket Number</label><input id="f-ticketNumber" placeholder="e.g. TKT-00123" value="${esc(f.ticketNumber)}"/></div>
+        <div class="form-group"><label>User Name *</label><input id="f-customerName" value="${esc(f.customerName)}"/></div>
+        <div class="form-group"><label>Phone</label><input id="f-phone" value="${esc(f.phone)}"/></div>
+        <div class="form-group"><label>Email</label><input id="f-email" type="email" value="${esc(f.email)}"/></div>
+        <div class="form-group"><label>Serial Number</label><input id="f-serial" value="${esc(f.serial)}"/></div>
+        <div class="form-group"><label>Date Received</label><input type="date" id="f-dateReceived" value="${f.dateReceived}"/></div>
+        <div class="form-group"><label>Assigned IT:</label><input id="f-technician" value="${esc(f.technician)}"/></div>
+        <div class="form-group"><label>Device Model *</label><input id="f-model" placeholder="e.g. Dell XPS 15" value="${esc(f.model)}"/></div>
+        <div class="form-group"><label>Status</label>
+          <select id="f-status">${STATUSES.map(s=>`<option ${f.status===s?"selected":""}>${s}</option>`).join("")}</select>
+        </div>
+      </div>
+      <div class="form-full form-group"><label>Issue Description *</label><textarea id="f-issue" rows="3">${esc(f.issue)}</textarea></div>
+      <div class="form-full form-group"><label>Notes</label><textarea id="f-notes" rows="2">${esc(f.notes)}</textarea></div>
+      <div class="form-btns">
+        <button class="save-btn" onclick="submitForm()">${editId!==null?"Update Repair":"Save Repair"}</button>
+        <button class="cancel-btn" onclick="editId=null;clearForm();setView('list')">Cancel</button>
+      </div>
+    </div>`;
+}
+
+function clearForm(){ _form={ticketNumber:"",customerName:"",phone:"",email:"",model:"",serial:"",issue:"",technician:"",status:"Pending",dateReceived:new Date().toISOString().split("T")[0],notes:""}; }
+function readForm(){ return{ticketNumber:val("f-ticketNumber"),customerName:val("f-customerName"),phone:val("f-phone"),email:val("f-email"),serial:val("f-serial"),dateReceived:val("f-dateReceived")||new Date().toISOString().split("T")[0],technician:val("f-technician"),model:val("f-model"),status:val("f-status")||"Pending",issue:val("f-issue"),notes:val("f-notes")}; }
+
+function submitForm() {
+  const f=readForm();
+  if(!f.customerName||!f.model||!f.issue){showToast("Please fill required fields.","error");return;}
+  if(editId!==null){ repairs=repairs.map(r=>r.id===editId?{...f,id:editId,createdAt:r.createdAt,updatedAt:new Date().toISOString()}:r); showToast("Repair updated!","success"); }
+  else { repairs=[{...f,id:Date.now(),createdAt:new Date().toISOString()},...repairs]; showToast("Repair added!","success"); }
+  saveDB(); editId=null; clearForm(); setView("list");
+}
+
+function startEdit(id){
+  const r=repairs.find(x=>x.id===id);if(!r)return;
+  editId=id; _form={...r}; setView("form");
+  setTimeout(()=>{Object.keys(r).forEach(k=>{const el=document.getElementById("f-"+k);if(el)el.value=r[k]||"";});},10);
+}
+
+function doDelete(id){
+  repairs=repairs.filter(r=>r.id!==id);
+  saveDB(); confirmDeleteId=null; showToast("Deleted.","success"); renderList();
+}
+
+/* ============================================================
+   SEND UPDATE
+   ============================================================ */
+function openModal(id){
+  activeRepair=repairs.find(r=>r.id===id);if(!activeRepair)return;
+  const r=activeRepair;
+  document.getElementById("modal-sub").textContent=`To: ${r.customerName}${r.phone?" · "+r.phone:""}${r.email?" · "+r.email:""}`;
+  document.getElementById("modal-msg").value=`Dear ${r.customerName},\n\nWe would like to update you on the status of your Dell device repair.\n\nTicket Number: ${r.ticketNumber||"N/A"}\nDevice Model : ${r.model}\nSerial Number: ${r.serial||"N/A"}\nIssue        : ${r.issue}\nAssigned IT  : ${r.technician||"N/A"}\nStatus       : ${r.status}\nDate Received: ${r.dateReceived}${r.notes?"\n\nNotes:\n"+r.notes:""}\n\nIf you have any questions, please don't hesitate to contact us.`;
+  document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none";activeRepair=null;}
+function copyMsg(){const txt=document.getElementById("modal-msg").value;navigator.clipboard.writeText(txt).then(()=>showToast("Message copied!","success")).catch(()=>{document.getElementById("modal-msg").select();document.execCommand("copy");showToast("Message copied!","success");});}
+function sendEmail(){const r=activeRepair;if(!r)return;const subject=encodeURIComponent(`Dell Repair Update – ${r.model}`);const body=encodeURIComponent(document.getElementById("modal-msg").value);const email=encodeURIComponent(r.email||"");const link=document.createElement("a");link.href=`https://outlook.office.com/mail/deeplink/compose?to=${email}&subject=${subject}&body=${body}`;link.target="_blank";document.body.appendChild(link);link.click();document.body.removeChild(link);}
+
+/* ============================================================
+   REPORT
+   ============================================================ */
+function generateReport(){
+  const c=counts();
+  const rows=repairs.map(r=>`<tr><td>${esc(r.ticketNumber||"-")}</td><td>${esc(r.customerName)}</td><td>${esc(r.model)}</td><td>${esc(r.serial||"-")}</td><td>${esc(r.issue)}</td><td>${esc(r.technician||"-")}</td><td>${r.status}</td><td>${r.dateReceived}</td><td>${esc(r.notes||"-")}</td></tr>`).join("");
+  document.getElementById("report-body").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px">
+      <div><div style="font-weight:700;color:#0076CE;font-size:18px">DELL Technologies</div><div style="font-size:13px;color:#555">Repair Monitoring Report &nbsp;·&nbsp; Generated: ${new Date().toLocaleString()}</div></div>
+      <button onclick="printReport()" style="background:#0076CE;color:#fff;border:none;border-radius:7px;padding:8px 18px;font-weight:600;font-size:13px;cursor:pointer">🖨️ Print</button>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <div style="border:1px solid #ddd;border-radius:8px;padding:8px 16px;text-align:center"><b style="display:block;font-size:20px;color:#0076CE">${repairs.length}</b><span style="font-size:12px;color:#555">Total</span></div>
+      ${STATUSES.map(s=>`<div style="border:1px solid #ddd;border-radius:8px;padding:8px 16px;text-align:center"><b style="display:block;font-size:20px;color:#0076CE">${c[s]}</b><span style="font-size:12px;color:#555">${s}</span></div>`).join("")}
+    </div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="background:#0076CE;color:#fff">
+        <th style="padding:8px">Ticket</th><th style="padding:8px">User Name</th><th style="padding:8px">Model</th>
+        <th style="padding:8px">Serial</th><th style="padding:8px">Issue</th><th style="padding:8px">Assigned IT</th>
+        <th style="padding:8px">Status</th><th style="padding:8px">Date</th><th style="padding:8px">Notes</th>
+      </tr></thead>
+      <tbody>${repairs.length===0?`<tr><td colspan="9" style="text-align:center;padding:16px;color:#999">No records found.</td></tr>`:rows}</tbody>
+    </table></div>`;
+  document.getElementById("report-modal").style.display="flex";
+}
+function closeReport(){document.getElementById("report-modal").style.display="none";}
+function printReport(){const content=document.getElementById("report-body").innerHTML;const w=window.open("","_blank");if(!w){showToast("Please allow popups to print.","error");return;}w.document.write(`<html><head><title>Dell Repair Report</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}th{background:#0076CE;color:#fff}button{display:none}</style></head><body>${content}</body></html>`);w.document.close();w.focus();w.print();}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+setView("dashboard");
+</script>
+</body>
+</html>
